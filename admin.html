@@ -1,0 +1,488 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+
+<title>EMBU UPHOLSTERY | Admin Portal</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.card {
+  width: 100%;
+  max-width: 450px;
+  background: #1e293b;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px #0005;
+}
+
+h2 {
+  color: #fbbf24;
+  text-align: center;
+}
+
+p {
+  color: #cbd5e1;
+  text-align: center;
+}
+
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+input {
+  background: white;
+  color: #111827;
+}
+
+button {
+  background: #fbbf24;
+  color: #111827;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.secondary {
+  background: #334155;
+  color: white;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#message {
+  overflow-wrap: anywhere;
+  margin-top: 15px;
+}
+
+.order {
+  background: #334155;
+  padding: 15px;
+  border-radius: 9px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.order pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h2>EMBU UPHOLSTERY</h2>
+<p>PRIVATE ADMINISTRATION PORTAL</p>
+
+<!-- FIRST SCREEN: CREATE ACCOUNT -->
+
+<section id="register">
+
+<h3>CREATE NEW ADMIN ACCOUNT</h3>
+
+<p>Register using your own Gmail address.</p>
+
+<form id="registerForm">
+
+<input
+id="name"
+type="text"
+placeholder="Your Full Name"
+autocomplete="name"
+required
+>
+
+<input
+id="regEmail"
+type="email"
+placeholder="Your Gmail Address"
+autocomplete="email"
+required
+>
+
+<input
+id="regPassword"
+type="password"
+placeholder="Create Your Password"
+minlength="8"
+autocomplete="new-password"
+required
+>
+
+<input
+id="confirmPassword"
+type="password"
+placeholder="Confirm Your Password"
+minlength="8"
+autocomplete="new-password"
+required
+>
+
+<button id="registerButton" type="submit">
+CREATE MY ADMIN ACCOUNT
+</button>
+
+</form>
+
+<button class="secondary" id="showLogin">
+ALREADY REGISTERED? LOGIN
+</button>
+
+</section>
+
+<!-- EXISTING ADMIN LOGIN -->
+
+<section id="login" class="hidden">
+
+<h3>ADMIN LOGIN</h3>
+
+<form id="loginForm">
+
+<input
+id="loginEmail"
+type="email"
+placeholder="Your Gmail Address"
+autocomplete="email"
+required
+>
+
+<input
+id="loginPassword"
+type="password"
+placeholder="Your Password"
+autocomplete="current-password"
+required
+>
+
+<button type="submit" id="loginButton">
+LOGIN TO DASHBOARD
+</button>
+
+</form>
+
+<button class="secondary" id="showRegister">
+CREATE NEW ADMIN ACCOUNT
+</button>
+
+</section>
+
+<!-- PRIVATE ADMIN DASHBOARD -->
+
+<section id="dashboard" class="hidden">
+
+<h3>WELCOME, ADMINISTRATOR!</h3>
+
+<p>You are inside the private admin dashboard.</p>
+
+<button id="refreshOrders">
+VIEW / REFRESH CUSTOMER ORDERS
+</button>
+
+<div id="orders"></div>
+
+<button class="secondary" id="logout">
+LOG OUT
+</button>
+
+</section>
+
+<p id="message" role="status" aria-live="polite"></p>
+
+</div>
+
+<script type="module">
+
+import { createClient }
+from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// USE THE SAME SUPABASE PROJECT AS THE CUSTOMER WEBSITE
+
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+const message = $("message");
+
+function showScreen(screen) {
+
+  ["register", "login", "dashboard"].forEach(id => {
+    $(id).classList.toggle("hidden", id !== screen);
+  });
+
+  message.textContent = "";
+}
+
+// SWITCH SCREENS
+
+$("showLogin").onclick = () => showScreen("login");
+
+$("showRegister").onclick = () => showScreen("register");
+
+// CREATE ADMIN ACCOUNT
+
+$("registerForm").addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  const name = $("name").value.trim();
+  const email = $("regEmail").value.trim();
+  const password = $("regPassword").value;
+  const confirmation = $("confirmPassword").value;
+
+  if (password !== confirmation) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  if (!email.toLowerCase().endsWith("@gmail.com")) {
+    message.textContent = "Please enter a Gmail address.";
+    return;
+  }
+
+  const button = $("registerButton");
+  button.disabled = true;
+  message.textContent = "Creating account...";
+
+  try {
+
+    // A secure server function must approve the
+    // registration before granting admin privileges.
+
+    const { data, error } =
+      await supabase.functions.invoke("create-admin", {
+        body: {
+          name,
+          email,
+          password
+        }
+      });
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error(
+        data?.message || "Admin registration was not approved."
+      );
+    }
+
+    $("registerForm").reset();
+
+    message.textContent =
+      "Account created! Check your Gmail for confirmation.";
+
+    showScreen("login");
+
+  } catch (error) {
+
+    message.textContent =
+      error.message || "Account creation failed.";
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+// ADMIN LOGIN
+
+$("loginForm").addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  const button = $("loginButton");
+  button.disabled = true;
+  message.textContent = "Signing in...";
+
+  try {
+
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+
+        email: $("loginEmail").value.trim(),
+        password: $("loginPassword").value
+
+      });
+
+    if (error) throw error;
+
+    // CHECK ADMIN PERMISSIONS
+
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("admin_profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+
+    if (profileError || profile?.role !== "admin") {
+
+      await supabase.auth.signOut();
+
+      throw new Error(
+        "Access denied. This account is not an authorized administrator."
+      );
+
+    }
+
+    showScreen("dashboard");
+
+    await loadOrders();
+
+  } catch (error) {
+
+    message.textContent =
+      error.message || "Login failed.";
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+// CUSTOMER ORDERS
+
+async function loadOrders() {
+
+  $("orders").textContent = "Loading customer orders...";
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+
+    $("orders").textContent =
+      "Unable to load orders: " + error.message;
+
+    return;
+
+  }
+
+  $("orders").replaceChildren();
+
+  if (!data || data.length === 0) {
+
+    $("orders").textContent = "No customer orders yet.";
+
+    return;
+
+  }
+
+  data.forEach(order => {
+
+    const card = document.createElement("div");
+    card.className = "order";
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Customer Order #" + order.id;
+
+    const details = document.createElement("pre");
+    details.textContent = JSON.stringify(order, null, 2);
+
+    card.append(heading, details);
+
+    $("orders").appendChild(card);
+
+  });
+
+  message.textContent =
+    data.length + " customer orders loaded.";
+
+}
+
+$("refreshOrders").onclick = loadOrders;
+
+// LOG OUT
+
+$("logout").onclick = async () => {
+
+  await supabase.auth.signOut();
+
+  showScreen("login");
+
+};
+
+// RESTORE EXISTING ADMIN SESSION
+
+async function restoreSession() {
+
+  const { data: { session } } = await supabase.auth.getSession();
+
+  if (!session) return;
+
+  try {
+
+    const { data: profile, error } = await supabase
+      .from("admin_profiles")
+      .select("role")
+      .eq("id", session.user.id)
+      .single();
+
+    if (error || profile?.role !== "admin") {
+      await supabase.auth.signOut();
+      return;
+    }
+
+    showScreen("dashboard");
+
+    await loadOrders();
+
+  } catch {
+
+    await supabase.auth.signOut();
+
+  }
+
+}
+
+restoreSession();
+
+</script>
+
+</body>
+</html>
